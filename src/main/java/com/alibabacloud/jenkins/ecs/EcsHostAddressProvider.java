@@ -26,13 +26,22 @@ public class EcsHostAddressProvider {
 
     private static String getPublicIpAddress(Instance instance) {
         List<String> publicIpAddress = instance.getPublicIpAddress();
+        if (publicIpAddress == null || publicIpAddress.isEmpty()) {
+            return null;
+        }
         return publicIpAddress.get(0);
     }
 
 
     private static String getPrivateIpAddress(Instance instance) {
         VpcAttributes vpcAttributes = instance.getVpcAttributes();
+        if (vpcAttributes == null) {
+            return null;
+        }
         List<String> privateIpAddress = vpcAttributes.getPrivateIpAddress();
+        if (privateIpAddress == null || privateIpAddress.isEmpty()) {
+            return null;
+        }
         return privateIpAddress.get(0);
     }
 
