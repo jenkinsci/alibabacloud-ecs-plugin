@@ -86,7 +86,7 @@ import com.google.common.math.IntMath;
 import hudson.util.FormValidation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
+import hudson.Util;
 
 /**
  * Created by kunlun.ykl on 2020/8/26.
@@ -207,7 +207,7 @@ public class AlibabaEcsClient {
     }
 
     public Vpc describeVpc(String vpcId) {
-        if (StringUtils.isEmpty(vpcId)) {
+        if (Util.fixEmpty(vpcId) == null) {
             log.error("vpcId is not null");
         }
         DescribeVpcsRequest request = new DescribeVpcsRequest();
@@ -272,7 +272,7 @@ public class AlibabaEcsClient {
             } catch (Exception e) {
                 log.error("describeSecurityGroups error.regionId: {}, vpcId: {}", regionNo, vpc, e);
             }
-        } while (StringUtils.isNotBlank(request.getNextToken()));
+        } while (Util.fixEmptyAndTrim(request.getNextToken()) != null);
         return securityGroups;
     }
 
@@ -282,7 +282,7 @@ public class AlibabaEcsClient {
             request.setSysRegionId(regionNo);
             request.setVpcId(vpcId);
             CreateSecurityGroupResponse acsResponse = client.getAcsResponse(request);
-            if (StringUtils.isBlank(acsResponse.getSecurityGroupId())) {
+            if (Util.fixEmptyAndTrim(acsResponse.getSecurityGroupId()) == null) {
                 return null;
             }
             log.info("createSecurityGroup success. vpcId: {} securityGroupId: {}", vpcId,
@@ -362,7 +362,7 @@ public class AlibabaEcsClient {
             List<VSwitch> vswitchs = Lists.newArrayList();
             DescribeVSwitchesRequest request = new DescribeVSwitchesRequest();
             request.setSysRegionId(regionNo);
-            if (StringUtils.isNotEmpty(zone)) {
+            if (Util.fixEmpty(zone) != null) {
                 request.setZoneId(zone);
             }
             request.setVpcId(vpc);
@@ -520,7 +520,7 @@ public class AlibabaEcsClient {
             DescribeDisksRequest request = new DescribeDisksRequest();
             request.setSysRegionId(region);
             request.setZoneId(zone);
-            if (StringUtils.isNotBlank(diskId)) {
+            if (Util.fixEmptyAndTrim(diskId) != null) {
                 List<String> diskIds = Lists.newArrayList(diskId);
                 request.setDiskIds(JSON.toJSONString(diskIds));
             }
@@ -556,7 +556,7 @@ public class AlibabaEcsClient {
                 } catch (Exception e) {
                     log.error("describeSnapshotIds error.regionId: {}", regionNo, e);
                 }
-            } while (StringUtils.isNotBlank(request.getNextToken()));
+            } while (Util.fixEmptyAndTrim(request.getNextToken()) != null);
             return snapshotIds;
         } catch (Exception e) {
             log.error("describeSnapshots error. region: {}", region, e);
@@ -612,7 +612,7 @@ public class AlibabaEcsClient {
 
     public boolean modifyInstanceAttr(ModifyInstanceAttributeRequest request) {
         try {
-            if (StringUtils.isBlank(request.getInstanceId())) {
+            if (Util.fixEmptyAndTrim(request.getInstanceId()) == null) {
                 log.error("modifyInstanceAttr param error. instanceId is required.");
                 return false;
             }
@@ -629,7 +629,7 @@ public class AlibabaEcsClient {
 
     public void attachDisk(String instanceId, String diskId) {
         try {
-            if (StringUtils.isBlank(instanceId) && StringUtils.isBlank(diskId)) {
+            if (Util.fixEmptyAndTrim(instanceId) == null && Util.fixEmptyAndTrim(diskId) == null) {
                 log.error("attachDisk param error. instanceId and diskId is required.");
             }
             log.info("attachDisk start. instanceId: {}, diskId: {}", instanceId, diskId);

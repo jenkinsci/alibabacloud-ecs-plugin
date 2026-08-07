@@ -23,7 +23,7 @@ import hudson.util.VersionNumber;
 import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang.StringUtils;
+import hudson.Util;
 
 /**
  * Created by kunlun.ykl on 2020/8/24.
@@ -70,7 +70,7 @@ public class AlibabaEcsUnixComputerLauncher extends AlibabaEcsComputerLauncher {
             scp.put(Jenkins.get().getJnlpJars("remoting.jar").readFully(), "remoting.jar", tmpDir);
 
             // 4. 启动follower的jenkins进程
-            String workDir = StringUtils.isNotBlank(remoteFs) ? remoteFs : tmpDir;
+            String workDir = Util.fixEmptyAndTrim(remoteFs) != null ? remoteFs : tmpDir;
             String hostIp = getHostIp(node, listener);
 
             if (hostIp == null) {
@@ -156,7 +156,7 @@ public class AlibabaEcsUnixComputerLauncher extends AlibabaEcsComputerLauncher {
                 // 优先使用公网IP, 没有的话, 则降级到内网IP.
                 String privateIp = follower.getPrivateIp();
                 String hostIp = follower.getPublicIp();
-                if (StringUtils.isEmpty(hostIp)) {
+                if (Util.fixEmpty(hostIp) == null) {
                     LogHelper.warn(log, listener,
                             "connectToSsh using privateIp " + privateIp + " publicIp is null. instanceId: " + follower.getEcsInstanceId(), null);
                     hostIp = privateIp;
@@ -278,7 +278,7 @@ public class AlibabaEcsUnixComputerLauncher extends AlibabaEcsComputerLauncher {
         // 10 because we sometimes need more time
         for (int i = 0; i < 10; i++) {
             hostIp = node.getPublicIp();
-            if (StringUtils.isBlank(hostIp)) {
+            if (Util.fixEmptyAndTrim(hostIp) == null) {
                 // 优先使用公网IP, 没有的话, 则降级到内网IP.
                 hostIp = node.getPrivateIp();
 
@@ -286,7 +286,7 @@ public class AlibabaEcsUnixComputerLauncher extends AlibabaEcsComputerLauncher {
                     "launchScript using privateIp " + hostIp + " publicIp is null. instanceId: " + node
                         .getEcsInstanceId(), null);
             }
-            if (StringUtils.isNotBlank(hostIp)) {
+            if (Util.fixEmptyAndTrim(hostIp) != null) {
                 break;
 
             }
@@ -306,8 +306,8 @@ public class AlibabaEcsUnixComputerLauncher extends AlibabaEcsComputerLauncher {
                             PrintStream remoteLogger, TaskListener listener) throws IOException, InterruptedException {
         int i = -1;
         VersionNumber version = Jenkins.getVersion();
-        if (null != version && null != node.lastFetchInstance && StringUtils.isNotBlank(
-            node.lastFetchInstance.getOSName())) {
+        if (null != version && null != node.lastFetchInstance && Util.fixEmptyAndTrim(
+            node.lastFetchInstance.getOSName()) != null) {
             VersionNumber versionNumber = new VersionNumber("2.303.1");
             i = version.compareTo(versionNumber);
             String osName = node.lastFetchInstance.getOSName();

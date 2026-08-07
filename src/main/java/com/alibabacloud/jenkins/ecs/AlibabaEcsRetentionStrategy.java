@@ -19,9 +19,9 @@ import hudson.model.Queue;
 import hudson.model.Run;
 import hudson.slaves.RetentionStrategy;
 import jenkins.model.Jenkins;
-import org.apache.commons.lang.StringUtils;
 import org.jenkinsci.plugins.workflow.support.steps.ExecutorStepExecution.PlaceholderTask;
 import org.kohsuke.stapler.DataBoundConstructor;
+import hudson.Util;
 
 public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsComputer> implements ExecutorListener {
     private static final Logger LOGGER = Logger.getLogger(AlibabaEcsRetentionStrategy.class.getName());
@@ -122,7 +122,7 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
                 + " currentBuildName: " + currentBuildName);
             computer.setAcceptingTasks(false);
             String instanceName;
-            if (StringUtils.isBlank(node.getNodeName())) {
+            if (Util.fixEmptyAndTrim(node.getNodeName()) == null) {
                 instanceName = node.instanceNamePrefix + currentBuildName;
             } else {
                 instanceName = node.getNodeName();
@@ -146,7 +146,7 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
             // 这里去尝试获取Job构建序号的名称, 例如 jenkins_test#1; 没有的话, 则fallback到使用Job名称
             if (task instanceof Job) {
                 currentBuildName = ((Job)task).getLastBuild().toString();
-                if (StringUtils.isBlank(currentBuildName)) {
+                if (Util.fixEmptyAndTrim(currentBuildName) == null) {
                     currentBuildName = "";
                 }
                 LOGGER.info("taskAccepted current taskType: Job currentBuildName: " + currentBuildName);
@@ -154,7 +154,7 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
                 AbstractBuild lastBuild = ((Project)task).getLastBuild();
                 if (null != lastBuild) {
                     currentBuildName = lastBuild.toString();
-                    if (StringUtils.isBlank(currentBuildName)) {
+                    if (Util.fixEmptyAndTrim(currentBuildName) == null) {
                         currentBuildName = "";
                     }
                 }
@@ -163,11 +163,11 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
                 Run<?, ?> run = ((PlaceholderTask)task).run();
                 if (null != run) {
                     currentBuildName = run.getExternalizableId();
-                    if (StringUtils.isBlank(currentBuildName)) {
+                    if (Util.fixEmptyAndTrim(currentBuildName) == null) {
                         currentBuildName = "";
                     }
                 }
-                currentBuildName = StringUtils.replaceChars(currentBuildName, '/', '-');
+                currentBuildName = currentBuildName.replace('/', '-');
                 LOGGER.info("taskAccepted current taskType: PlaceholderTask currentBuildName: " + currentBuildName);
             } else {
                 String simpleName = task.getClass().getSimpleName();
@@ -176,12 +176,12 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
                 LOGGER.warning("taskAccepted current taskType: " + simpleName + " use job name as currentBuildName: "
                     + currentBuildName);
             }
-            if (StringUtils.isBlank(currentBuildName)) {
+            if (Util.fixEmptyAndTrim(currentBuildName) == null) {
                 currentBuildName = task.getName();
             }
         } catch (Exception e) {
             String simpleName = task.getClass().getSimpleName();
-            if (StringUtils.isNotBlank(task.getName())) {
+            if (Util.fixEmptyAndTrim(task.getName()) != null) {
                 LOGGER.warning("taskAccepted current taskType: " + simpleName + " use job name as build name: "
                     + currentBuildName);
             } else {
@@ -190,8 +190,8 @@ public class AlibabaEcsRetentionStrategy extends RetentionStrategy<AlibabaEcsCom
         }
 
         // 由于要使用 JobName#BuildId 作为ECS的实例名称, 但ECS实例名称格式有限制, 不能使用'#', 空格等特殊字符
-        currentBuildName = StringUtils.replaceChars(currentBuildName, '#', '-');
-        currentBuildName = StringUtils.remove(currentBuildName, ' ');
+        currentBuildName = currentBuildName.replace('#', '-');
+        currentBuildName = currentBuildName.replace(" ", "");
         return currentBuildName;
     }
 

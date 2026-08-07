@@ -13,7 +13,6 @@ import com.aliyuncs.ecs.model.v20140526.DescribeVpcsResponse.Vpc;
 import com.aliyuncs.exceptions.ClientException;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +27,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import hudson.Util;
 
 /**
  * Created by kunlun.ykl on 2020/8/27.
@@ -130,14 +130,14 @@ public class AlibabaEcsClientTest {
         log.info("Unit Test Case Begins");
         List<String> vswIds = new ArrayList<>();
         String vpcId = client.createVpc(vpcCidrBlock);
-        if (StringUtils.isBlank(vpcId)) {
+        if (Util.fixEmptyAndTrim(vpcId) == null) {
             log.warn("Create vpc {} failed, skip this test", vpcCidrBlock);
             return;
         }
         waitForStatusChange(3L);
         for (String vsw : otherVswCidrBlocks) {
             String vswId = client.createVsw("cn-beijing-a", vpcId, vsw);
-            if (StringUtils.isBlank(vswId)) {
+            if (Util.fixEmptyAndTrim(vswId) == null) {
                 log.warn("Blank vpcId for vpc {}, skip", vsw);
                 continue;
             }

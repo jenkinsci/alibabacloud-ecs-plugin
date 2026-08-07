@@ -49,7 +49,6 @@ import hudson.util.ListBoxModel;
 import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.HttpResponse;
@@ -60,6 +59,7 @@ import static hudson.security.Permission.CREATE;
 import static hudson.security.Permission.UPDATE;
 import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
 import static javax.servlet.http.HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+import hudson.Util;
 
 /**
  * Created by kunlun.ykl on 2020/8/24.
@@ -120,7 +120,7 @@ public class AlibabaCloud extends Cloud {
         } else {
             this.templates = templates;
         }
-        if (StringUtils.isBlank(instanceCapStr)) {
+        if (Util.fixEmptyAndTrim(instanceCapStr) == null) {
             this.instanceCap = Integer.MAX_VALUE;
         } else {
             this.instanceCap = Integer.parseInt(instanceCapStr);
@@ -462,10 +462,10 @@ public class AlibabaCloud extends Cloud {
                 return FormValidation.error(Messages.AlibabaECSCloud_PermissionError());
             }
 
-            if (StringUtils.isBlank(credentialsId)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotSpecifiedCredentials());
             }
-            if (StringUtils.isBlank(region)) {
+            if (Util.fixEmptyAndTrim(region) == null) {
                 region = DEFAULT_ECS_REGION;
             }
             // 1. 校验AK/SK是否正确
@@ -480,7 +480,7 @@ public class AlibabaCloud extends Cloud {
                 return FormValidation.error(Messages.AlibabaECSCloud_IllegalAkSk() + credentialsId);
             }
 
-            if (StringUtils.isBlank(sshKey)) {
+            if (Util.fixEmptyAndTrim(sshKey) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotSpecifiedSSHPrivateKey());
             }
 
@@ -546,7 +546,7 @@ public class AlibabaCloud extends Cloud {
             Jenkins.get().checkPermission(Permission.UPDATE);
             ListBoxModel model = new ListBoxModel();
             model.add("<not specified>", "");
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null) {
                 return model;
             }
             try {
@@ -574,7 +574,7 @@ public class AlibabaCloud extends Cloud {
             Jenkins.get().checkPermission(Permission.UPDATE);
             ListBoxModel model = new ListBoxModel();
             model.add("<not specified>", "");
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region) || StringUtils.isBlank(vpc)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null || Util.fixEmptyAndTrim(vpc) == null) {
                 return model;
             }
             try {

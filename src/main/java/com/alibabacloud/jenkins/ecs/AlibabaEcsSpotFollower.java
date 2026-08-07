@@ -31,9 +31,9 @@ import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.json.JSONObject;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.StaplerRequest;
+import hudson.Util;
 
 /**
  * Created by kunlun.ykl on 2020/8/24.
@@ -97,7 +97,7 @@ public class AlibabaEcsSpotFollower extends Slave {
         this.ecsInstanceId = ecsInstanceId;
         this.cloudName = cloudName;
         this.initScript = initScript;
-        this.userData = StringUtils.trimToEmpty(userData);
+        this.userData = Util.fixNull(userData).trim();
         this.templateName = templateName;
         this.tags = tags;
         this.launchTimeout = launchTimeout;
@@ -145,7 +145,7 @@ public class AlibabaEcsSpotFollower extends Slave {
                 }
             }
         }
-        if (StringUtils.isBlank(instanceNamePrefix)) {
+        if (Util.fixEmptyAndTrim(instanceNamePrefix) == null) {
             instanceNamePrefix = "ECS-";
         }
         return this;
@@ -261,7 +261,7 @@ public class AlibabaEcsSpotFollower extends Slave {
 
     public boolean modifyInstanceName(String instanceName) {
         try {
-            if (StringUtils.isBlank(instanceName)) {
+            if (Util.fixEmptyAndTrim(instanceName) == null) {
                 log.warn("modifyInstanceName skipped. instanceName is empty");
                 return false;
             }
@@ -283,7 +283,7 @@ public class AlibabaEcsSpotFollower extends Slave {
     }
 
     public String getRemoteAdmin() {
-        if (StringUtils.isBlank(remoteAdmin)) {
+        if (Util.fixEmptyAndTrim(remoteAdmin) == null) {
             return ecsType.isWindows() ? "Administrator" : "root";
         }
         return remoteAdmin;
@@ -303,7 +303,7 @@ public class AlibabaEcsSpotFollower extends Slave {
 
     public KeyPair getKeyPair() throws ClientException {
         String keyPairName1 = getKeyPairName();
-        if (StringUtils.isBlank(keyPairName1)) {
+        if (Util.fixEmptyAndTrim(keyPairName1) == null) {
             throw new ClientException("getKeyPairName error. keyPairName:{}", keyPairName1);
         }
         AlibabaEcsClient connect = getCloud().connect();
