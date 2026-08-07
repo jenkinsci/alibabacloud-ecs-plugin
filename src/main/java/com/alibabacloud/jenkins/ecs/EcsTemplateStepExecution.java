@@ -13,11 +13,12 @@ import hudson.slaves.Cloud;
 import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 import org.jenkinsci.plugins.workflow.steps.AbstractStepExecutionImpl;
 import org.jenkinsci.plugins.workflow.steps.BodyExecutionCallback;
 import org.jenkinsci.plugins.workflow.steps.BodyInvoker;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
+import hudson.Util;
+import java.util.Objects;
 
 @Slf4j
 public class EcsTemplateStepExecution extends AbstractStepExecutionImpl implements Serializable {
@@ -38,7 +39,7 @@ public class EcsTemplateStepExecution extends AbstractStepExecutionImpl implemen
     public boolean start() throws Exception {
         SystemDiskCategory systemDiskCategory = SystemDiskCategory.fromValue(step.getSystemDiskCategory());
         DataDiskCategory dataDiskCategory;
-        if (StringUtils.isNotBlank(step.getDataDiskCategory()) && step.isNewDataDisk()) {
+        if (Util.fixEmptyAndTrim(step.getDataDiskCategory()) != null && step.isNewDataDisk()) {
             dataDiskCategory = DataDiskCategory.fromValue(step.getDataDiskCategory());
         } else {
             dataDiskCategory = null;
@@ -46,13 +47,13 @@ public class EcsTemplateStepExecution extends AbstractStepExecutionImpl implemen
 
         String label = step.getLabels();
         String maxTotalUses;
-        if (StringUtils.isBlank(step.getMaxTotalUses())) {
+        if (Util.fixEmptyAndTrim(step.getMaxTotalUses()) == null) {
             maxTotalUses = "0";
         } else {
             maxTotalUses = step.getMaxTotalUses();
         }
         String templateName = null;
-        if (StringUtils.isBlank(step.getCloudName())) {
+        if (Util.fixEmptyAndTrim(step.getCloudName()) == null) {
             String name = UUID.randomUUID().toString().substring(0, 4);
             templateName = step.getTemplateName() + name;
             step.setTemplateName(templateName);
@@ -86,14 +87,14 @@ public class EcsTemplateStepExecution extends AbstractStepExecutionImpl implemen
         AlibabaCloud alibabaCloud = null;
         String cloudName = null;
         //不指定cloudName，sshKey，credentialsId 在现有的cloud的新建template
-        if (StringUtils.isBlank(step.getSshKey()) || StringUtils.isBlank(step.getCredentialsId())) {
+        if (Util.fixEmptyAndTrim(step.getSshKey()) == null || Util.fixEmptyAndTrim(step.getCredentialsId()) == null) {
             CloudList clouds = jenkins.clouds;
             for (Cloud cloud : clouds) {
                 if (cloud instanceof AlibabaCloud) {
-                    if (StringUtils.equals(step.getCloudName(), ((AlibabaCloud)cloud).getCloudName())) {
+                    if (Objects.equals(step.getCloudName(), ((AlibabaCloud)cloud).getCloudName())) {
                         alibabaCloud = (AlibabaCloud)cloud;
                         break;
-                    } else if (StringUtils.isBlank(step.getCloudName())) {
+                    } else if (Util.fixEmptyAndTrim(step.getCloudName()) == null) {
                         alibabaCloud = (AlibabaCloud)cloud;
                     }
                 }
@@ -151,7 +152,7 @@ public class EcsTemplateStepExecution extends AbstractStepExecutionImpl implemen
             CloudList clouds = jenkins.clouds;
             for (Cloud cloud : clouds) {
                 if (cloud instanceof AlibabaCloud) {
-                    if (StringUtils.equals(((AlibabaCloud)cloud).getCloudName(), ecsTemplate.getCloudName())) {
+                    if (Objects.equals(((AlibabaCloud)cloud).getCloudName(), ecsTemplate.getCloudName())) {
                         ((AlibabaCloud)cloud).getTemplates().remove(template);
                         jenkins.save();
                     }

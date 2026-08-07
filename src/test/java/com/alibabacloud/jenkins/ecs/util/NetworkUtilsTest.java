@@ -1,13 +1,13 @@
 package com.alibabacloud.jenkins.ecs.util;
 
 import com.google.common.collect.Lists;
-import org.apache.commons.lang.StringUtils;
 import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Objects;
 
 /**
  * Created by kunlun.ykl on 2020/11/20.
@@ -97,7 +97,7 @@ public class NetworkUtilsTest {
         Set<String> otherVswCidrBlockSet = new HashSet<>(otherVswCidrBlocks);
         for (String vsw : otherVswCidrBlockSet) {
             for (String otherVsw : otherVswCidrBlockSet) {
-                if (StringUtils.equals(vsw, otherVsw)) {
+                if (Objects.equals(vsw, otherVsw)) {
                     continue;
                 }
                 Assert.assertFalse(NetworkUtils.contains(vsw, otherVsw));
@@ -117,7 +117,7 @@ public class NetworkUtilsTest {
         List<String> subNetNoOverlapping = Lists.newArrayList("192.168.0.0/26", "192.168.0.128/25", "192.168.0.64/26");
         for (String subnetOne : subNetNoOverlapping) {
             for (String subnetTwo : subNetNoOverlapping) {
-                if (StringUtils.equals(subnetOne, subnetTwo)) {
+                if (Objects.equals(subnetOne, subnetTwo)) {
                     continue;
                 }
                 Assert.assertFalse(NetworkUtils.contains(subnetOne, subnetTwo));

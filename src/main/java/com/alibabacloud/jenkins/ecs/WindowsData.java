@@ -7,9 +7,9 @@ import hudson.Extension;
 import hudson.model.Descriptor;
 import hudson.util.FormValidation;
 import hudson.util.Secret;
-import org.apache.commons.lang.StringUtils;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
+import hudson.Util;
 
 public class WindowsData extends EcsTypeData {
 
@@ -121,7 +121,7 @@ public class WindowsData extends EcsTypeData {
         }
 
         public FormValidation doCheckPassword(@QueryParameter String password) {
-            if (StringUtils.isBlank(password)) {
+            if (Util.fixEmptyAndTrim(password) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotSpecifiedPassword());
             }
             return FormValidation.ok();

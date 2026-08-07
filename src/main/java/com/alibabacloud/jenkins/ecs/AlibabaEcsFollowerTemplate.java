@@ -1,5 +1,6 @@
 package com.alibabacloud.jenkins.ecs;
 
+import hudson.Functions;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -45,12 +46,10 @@ import hudson.util.ListBoxModel;
 import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.BooleanUtils;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.exception.ExceptionUtils;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.interceptor.RequirePOST;
+import java.util.Objects;
 
 /**
  * Created by kunlun.ykl on 2020/8/25.
@@ -176,7 +175,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         this.templateName = templateName;
         this.image = image;
         this.zone = zone;
-        this.userData = StringUtils.trimToEmpty(userData);
+        this.userData = Util.fixNull(userData).trim();
         this.instanceType = instanceType;
         this.minimumNumberOfInstances = minimumNumberOfInstances;
         this.vsw = vsw;
@@ -195,7 +194,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         this.remoteAdmin = remoteAdmin;
         this.maxTotalUses = maxTotalUses;
         this.dataDiskId = dataDiskId;
-        if (StringUtils.isBlank(instanceNamePrefix)) {
+        if (Util.fixEmptyAndTrim(instanceNamePrefix) == null) {
             this.instanceNamePrefix = INSTANCE_NAME_PREFIX;
         } else {
             this.instanceNamePrefix = instanceNamePrefix;
@@ -209,12 +208,12 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         this.numExecutors = Util.fixNull(numExecutors).trim();
         this.idleTerminationMinutes = idleTerminationMinutes;
 
-        if (StringUtils.isNotBlank(remoteFs)) {
+        if (Util.fixEmptyAndTrim(remoteFs) != null) {
             this.remoteFs = remoteFs;
         } else {
             this.remoteFs = DescriptorImpl.defaultRemoteFs;
         }
-        if (StringUtils.isNotBlank(remoteAdmin)) {
+        if (Util.fixEmptyAndTrim(remoteAdmin) != null) {
             this.remoteAdmin = remoteAdmin;
         } else {
             this.remoteAdmin = DescriptorImpl.defaultRemoteAdmin;
@@ -224,12 +223,12 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         } else {
             this.instanceCap = Integer.parseInt(instanceCapStr);
         }
-        if (StringUtils.isBlank(launchTimeoutStr)) {
+        if (Util.fixEmptyAndTrim(launchTimeoutStr) == null) {
             this.launchTimeout = Integer.MAX_VALUE;
         } else {
             this.launchTimeout = Integer.parseInt(launchTimeoutStr);
         }
-        if (StringUtils.isNotBlank(name)) {
+        if (Util.fixEmptyAndTrim(name) != null) {
             this.name = name;
         }
 
@@ -273,7 +272,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
     }
 
     public String getInstanceNamePrefix() {
-        if (StringUtils.isBlank(instanceNamePrefix)) {
+        if (Util.fixEmptyAndTrim(instanceNamePrefix) == null) {
             return INSTANCE_NAME_PREFIX;
         }
         return instanceNamePrefix;
@@ -288,7 +287,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
     }
 
     public int getNumExecutors() {
-        if (StringUtils.isBlank(numExecutors)) {
+        if (Util.fixEmptyAndTrim(numExecutors) == null) {
             return DEFAULT_NUM_OF_EXECUTORS;
         }
         try {
@@ -421,11 +420,11 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         List<String> instanceIds = provisionSpot(amount, attachPublicIp);
         for (String instanceId : instanceIds) {
             //挂载数据盘
-            if (StringUtils.isNotBlank(dataDiskId)) {
+            if (Util.fixEmptyAndTrim(dataDiskId) != null) {
                 attachDisk(instanceId, dataDiskId);
             }
             String instanceName;
-            if (StringUtils.isBlank(name)) {
+            if (Util.fixEmptyAndTrim(name) == null) {
                 instanceName = templateName + "-" + instanceId;
             } else {
                 instanceName = name;
@@ -461,7 +460,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         if (ecsType.isWindows()){
             String password = ((WindowsData)ecsType).getPassword().toString();
             request.setPassword(password);
-        } else if (StringUtils.isBlank(keyPairName)){
+        } else if (Util.fixEmptyAndTrim(keyPairName) == null){
             log.error("provision error keyPairName is empty.");
             throw new AlibabaEcsException("provision error keyPairName is empty.");
         }
@@ -471,7 +470,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
         request.setInstanceType(instanceType);
         if (null != systemDiskCategory) {
             String name = systemDiskCategory.name();
-            String[] s = StringUtils.split(name, "_");
+            String[] s = splitOnUnderscore(name);
             if (3 == s.length) {
                 request.setSystemDiskPerformanceLevel(s[2]);
                 String category = String.join("_", s[0], s[1]);
@@ -490,11 +489,11 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
                 request.setDataDisks(dataDisks);
             }
         }
-        if (BooleanUtils.isTrue(attachPublicIp)) {
+        if (Boolean.TRUE.equals(attachPublicIp)) {
             request.setInternetMaxBandwidthIn(10);
             request.setInternetMaxBandwidthOut(10);
         }
-        if (StringUtils.isNotBlank(userData)) {
+        if (Util.fixEmptyAndTrim(userData) != null) {
             //set user data
             String uData = Base64.getEncoder().encodeToString(userData.getBytes(StandardCharsets.UTF_8));
             request.setUserData(uData);
@@ -504,7 +503,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             request.setSpotStrategy("SpotAsPriceGo");
         }
         List<String> instanceIdSets = connect.runInstances(request);
-        if (CollectionUtils.isEmpty(instanceIdSets) || StringUtils.isBlank(instanceIdSets.get(0))) {
+        if (CollectionUtils.isEmpty(instanceIdSets) || Util.fixEmptyAndTrim(instanceIdSets.get(0)) == null) {
             throw new AlibabaEcsException("provision error");
         }
         return instanceIdSets;
@@ -519,12 +518,12 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             dSize = Integer.parseInt(dataDiskSize);
             dNums = Integer.parseInt(mountQuantity);
         } catch (Exception e) {
-            log.error(ExceptionUtils.getStackTrace(e));
+            log.error(Functions.printThrowable(e));
         }
         for (int i = 0; i < dNums; i++) {
             RunInstancesRequest.DataDisk dataDisk = new RunInstancesRequest.DataDisk();
             String name = dataDiskCategory.name();
-            String[] s = StringUtils.split(name, "_");
+            String[] s = splitOnUnderscore(name);
             if (3 == s.length) {
                 dataDisk.setPerformanceLevel(s[2]);
                 String category = String.join("_", s[0], s[1]);
@@ -532,7 +531,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             } else {
                 dataDisk.setCategory(name);
             }
-            if (StringUtils.isNotBlank(snapshotId)) {
+            if (Util.fixEmptyAndTrim(snapshotId) != null) {
                 dataDisk.setSnapshotId(snapshotId);
             }
             dataDisk.setSize(dSize);
@@ -625,7 +624,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
 
         public FormValidation doCheckTemplateName(@QueryParameter String templateName) {
             Jenkins.get().hasPermission(Jenkins.ADMINISTER);
-            if (StringUtils.isBlank(templateName)) {
+            if (Util.fixEmptyAndTrim(templateName) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotSpecifiedDescription());
             }
             try {
@@ -640,13 +639,13 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             if (!mountDataDisk) {
                 return FormValidation.ok();
             }
-            if (StringUtils.isEmpty(mountQuantity)) {
+            if (Util.fixEmpty(mountQuantity) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotFoundMountQuantity());
             }
-            if (StringUtils.isEmpty(instanceType)) {
+            if (Util.fixEmpty(instanceType) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotFoundInstanceType());
             }
-            if (StringUtils.isBlank(credentialsId)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotFoundCredentials());
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -670,7 +669,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
                     return FormValidation.error(Messages.AlibabaECSCloud_DiskQuantityError() + diskQuantity);
                 }
             } catch (Exception e) {
-                log.info("doCheckMountQuantity fill error:" + ExceptionUtils.getStackTrace(e));
+                log.info("doCheckMountQuantity fill error:" + Functions.printThrowable(e));
                 return FormValidation.error(Messages.AlibabaECSCloud_DiskQuantityError() + diskQuantity);
             }
             return FormValidation.ok();
@@ -717,7 +716,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.UPDATE);
             ListBoxModel model = new ListBoxModel();
             model.add("<not specified>", "");
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null) {
                 return model;
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -738,7 +737,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.CREATE);
             Jenkins.get().checkPermission(Permission.UPDATE);
             ComboBoxModel model = new ComboBoxModel();
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null) {
                 return model;
             }
             try {
@@ -767,7 +766,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.UPDATE);
             ListBoxModel model = new ListBoxModel();
             model.add("<not specified>", "");
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region) || StringUtils.isBlank(zone)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null || Util.fixEmptyAndTrim(zone) == null) {
                 return model;
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -788,7 +787,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.CREATE);
             Jenkins.get().checkPermission(Permission.UPDATE);
             ComboBoxModel items = new ComboBoxModel();
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region) || StringUtils.isBlank(zone)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null || Util.fixEmptyAndTrim(zone) == null) {
                 return items;
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -822,7 +821,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.CREATE);
             Jenkins.get().checkPermission(Permission.UPDATE);
             ComboBoxModel model = new ComboBoxModel();
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region) || StringUtils.isBlank(zone)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null || Util.fixEmptyAndTrim(zone) == null) {
                 return model;
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -847,7 +846,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             Jenkins.get().checkPermission(Permission.CREATE);
             Jenkins.get().checkPermission(Permission.UPDATE);
             ComboBoxModel model = new ComboBoxModel();
-            if (StringUtils.isBlank(credentialsId) || StringUtils.isBlank(region) || StringUtils.isBlank(zone)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null || Util.fixEmptyAndTrim(region) == null || Util.fixEmptyAndTrim(zone) == null) {
                 return model;
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -860,10 +859,9 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             List<Disk> disks = client.describeDisk(region, zone, null);
             //List<String> collect = disks.stream().map(Disk::getDiskId).collect(Collectors.toList());
             for (Disk disk : disks) {
-                if (StringUtils.equals("Available", disk.getStatus())) {
+                if (Objects.equals("Available", disk.getStatus())) {
                     model.add(disk.getDiskId());
-                } else if (StringUtils.equals("In_use", disk.getStatus()) && StringUtils.equals("Enabled",
-                    disk.getMultiAttach())) {
+                } else if (Objects.equals("In_use", disk.getStatus()) && Objects.equals("Enabled", disk.getMultiAttach())) {
                     model.add(disk.getDiskId());
                 }
             }
@@ -891,7 +889,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
                                                @QueryParameter int minimumNumberOfInstances) {
             log.info("doDryRunInstance info param credentialsId：{},  intranetMaster：{}, region：{}", credentialsId,
                 intranetMaster, region);
-            if (StringUtils.isBlank(credentialsId)) {
+            if (Util.fixEmptyAndTrim(credentialsId) == null) {
                 return FormValidation.error(Messages.AlibabaECSCloud_NotSpecifiedCredentials());
             }
             AlibabaCredentials credentials = CredentialsHelper.getCredentials(credentialsId);
@@ -905,22 +903,22 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             if (SPOT_INSTANCE_CHARGE_TYPE.equals(chargeType)) {
                 runInstancesRequest.setSpotStrategy("SpotAsPriceGo");
             }
-            if (StringUtils.isNotBlank(dataDiskCategory.name()) && newDataDisk) {
+            if (Util.fixEmptyAndTrim(dataDiskCategory.name()) != null && newDataDisk) {
                 List<RunInstancesRequest.DataDisk> dataDisks = getDataDisks(dataDiskSize, dataDiskCategory,
                     mountQuantity, snapshotId);
                 runInstancesRequest.setDataDisks(dataDisks);
-            } else if (StringUtils.isNotBlank(dataDiskId)) {
+            } else if (Util.fixEmptyAndTrim(dataDiskId) != null) {
                 List<Disk> disks = client.describeDisk(region, zone, dataDiskId);
                 if (CollectionUtils.isEmpty(disks)) {
                     return FormValidation.error(Messages.AlibabaECSCloud_DiskDoesNotExist());
                 }
                 Disk disk = disks.get(0);
-                if (!StringUtils.equals("Enabled", disk.getMultiAttach()) && minimumNumberOfInstances > 1) {
+                if (!Objects.equals("Enabled", disk.getMultiAttach()) && minimumNumberOfInstances > 1) {
                     return FormValidation.error(Messages.AlibabaECSCloud_MountMultipleDisksError());
                 }
                 DescribeInstanceTypesResponse response = client.describeInstanceTypes(instanceType);
                 String nvmeSupport = response.getInstanceTypes().get(0).getNvmeSupport();
-                if (!StringUtils.equals("required", nvmeSupport)) {
+                if (!Objects.equals("required", nvmeSupport)) {
                     return FormValidation.error(Messages.AlibabaECSCloud_InstanceTypeDoesNotSupportMultiAttach());
                 }
 
@@ -935,7 +933,7 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
             // dry run only support 1
             runInstancesRequest.setMinAmount(1);
 
-            String[] s = StringUtils.split(systemDiskCategory, "_");
+            String[] s = splitOnUnderscore(systemDiskCategory);
             if (3 == s.length) {
                 runInstancesRequest.setSystemDiskPerformanceLevel(s[2]);
                 String category = String.join("_", s[0], s[1]);
@@ -957,4 +955,22 @@ public class AlibabaEcsFollowerTemplate implements Describable<AlibabaEcsFollowe
     public String toString() {
         return "AlibabaEcsFollowerTemplate{" + "templateName='" + templateName + '\'' + '}';
     }
+
+    /**
+     * Splits on '_' discarding empty tokens, matching Commons Lang's {@code StringUtils.split}
+     * (which differs from {@code String.split}, that keeps them).
+     */
+    private static String[] splitOnUnderscore(String value) {
+        if (value == null) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        for (String part : value.split("_")) {
+            if (!part.isEmpty()) {
+                parts.add(part);
+            }
+        }
+        return parts.toArray(new String[0]);
+    }
+
 }

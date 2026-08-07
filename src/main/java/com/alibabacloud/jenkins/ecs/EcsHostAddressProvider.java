@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 
 import com.aliyuncs.ecs.model.v20140526.DescribeInstancesResponse.Instance.VpcAttributes;
-import org.apache.commons.lang.StringUtils;
 
 import com.aliyuncs.ecs.model.v20140526.DescribeInstancesResponse.Instance;
 
@@ -37,6 +36,6 @@ public class EcsHostAddressProvider {
     }
 
     private static Optional<String> filterNonEmpty(String value) {
-        return Optional.ofNullable(value).filter(StringUtils::isNotEmpty);
+        return Optional.ofNullable(value).filter(v -> !v.isEmpty());
     }
 }
